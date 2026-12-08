@@ -1,0 +1,638 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>COA Practical Trainer</title>
+<style>
+:root{--bg:#f6f7f9;--sf:#fff;--tx:#1d2330;--mu:#667085;--bd:#dfe3ea;--ac:#4f46e5;--code:#f0f2f6;--k:#a626a4;--s:#2a8a3e;--c:#8a93a3;--n:#b4690e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141a;--sf:#1b1e27;--tx:#e6e9f0;--mu:#97a0b3;--bd:#2c3140;--ac:#8b85ff;--code:#0e1016;--k:#d68cff;--s:#8fd99b;--c:#6b7488;--n:#f0b36a}}
+:root[data-theme="dark"]{--bg:#12141a;--sf:#1b1e27;--tx:#e6e9f0;--mu:#97a0b3;--bd:#2c3140;--ac:#8b85ff;--code:#0e1016;--k:#d68cff;--s:#8fd99b;--c:#6b7488;--n:#f0b36a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;min-height:100vh}
+nav{width:270px;flex:none;background:var(--sf);border-right:1px solid var(--bd);padding:14px;overflow-y:auto;position:sticky;top:0;height:100vh}
+nav h1{font-size:16px;margin:0 0 4px}.bar{height:6px;background:var(--bd);border-radius:9px;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--ac);border-radius:9px;width:0}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:7px 9px;border-radius:7px;cursor:pointer;font:inherit;font-size:13px}
+nav button:hover{background:var(--code)}nav button.on{background:var(--ac);color:#fff}nav button.done::after{content:" ✓";color:#2fb36b}
+main{flex:1;min-width:0;padding:20px;max-width:960px}
+h2{margin:0 0 4px;font-size:21px}h3{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:22px 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.b{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}.b:hover{border-color:var(--ac)}.b.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+pre{background:var(--code);border:1px solid var(--bd);border-radius:10px;padding:12px;overflow-x:auto;margin:0;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;tab-size:4}
+.k{color:var(--k)}.s{color:var(--s)}.c{color:var(--c);font-style:italic}.n{color:var(--n)}
+.walk{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 14px}
+details{background:var(--sf);border:1px solid var(--bd);border-radius:10px;margin:7px 0;padding:9px 13px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 2px;color:var(--mu)}
+@media(max-width:760px){body{display:block}nav{position:static;width:auto;height:auto;max-height:200px;border-right:0;border-bottom:1px solid var(--bd)}}
+</style></head><body>
+<nav><h1>COA Practical Trainer</h1><div id="pc" style="font-size:12px;color:var(--mu)"></div><div class="bar"><i id="pb"></i></div><div id="list"></div></nav>
+<main id="m"></main>
+<script>
+const R=String.raw;
+const X=[
+{t:"Simulate four bits carry lookahead adder (CLA)",l:"v",
+code:R`module cla_4bit (
+    input [3:0] A,
+    input [3:0] B,
+    input Cin,
+    output [3:0] Sum,
+    output Cout
+);
+    wire [3:0] P, G, C;
+    assign P = A ^ B;
+    assign G = A & B;
+    assign C[0] = Cin;
+    assign C[1] = G[0] | (P[0] & Cin);
+    assign C[2] = G[1] | (P[1] & G[0]) | (P[1] & P[0] & Cin);
+    assign C[3] = G[2] | (P[2] & G[1]) | (P[2] & P[1] & G[0]) | (P[2] & P[1] & P[0] & Cin);
+    assign Cout = G[3] | (P[3] & G[2]) | (P[3] & P[2] & G[1]) | (P[3] & P[2] & P[1] & G[0]) | (P[3] & P[2] & P[1] & P[0] & Cin);
+    assign Sum = P ^ C;
+endmodule
+
+module tb_cla_4bit;
+    reg [3:0] A;
+    reg [3:0] B;
+    reg Cin;
+    wire [3:0] Sum;
+    wire Cout;
+
+    cla_4bit uut (
+        .A(A),
+        .B(B),
+        .Cin(Cin),
+        .Sum(Sum),
+        .Cout(Cout)
+    );
+
+    initial begin
+        $monitor("Time=%0t | A=%b | B=%b | Cin=%b | Sum=%b | Cout=%b",
+                 $time, A, B, Cin, Sum, Cout);
+
+        A = 4'b0011; B = 4'b0101; Cin = 1'b1; #10;
+        A = 4'b1111; B = 4'b1111; Cin = 1'b0; #10;
+        A = 4'b1010; B = 4'b0101; Cin = 1'b0; #10;
+        A = 4'b0000; B = 4'b0000; Cin = 1'b0; #10;
+
+        $finish;
+    end
+endmodule`,
+out:R`Time=0 | A=0011 | B=0101 | Cin=1 | Sum=1001 | Cout=0
+Time=10 | A=1111 | B=1111 | Cin=0 | Sum=1110 | Cout=1
+Time=20 | A=1010 | B=0101 | Cin=0 | Sum=1111 | Cout=0
+Time=30 | A=0000 | B=0000 | Cin=0 | Sum=0000 | Cout=0
+testbench.sv:25: $finish called at 40 (1s)`,
+w:"Propagate P=A^B and generate G=A&B for each bit. Each carry is expanded as a flat sum-of-products of G, P and Cin, so all carries are computed in parallel (no ripple). Sum = P ^ C. The testbench applies 4 vectors, 10 time units apart.",
+v:[["Why is a CLA faster than a ripple-carry adder?","Ripple carry waits for each stage's carry (delay ~ n gate-levels). CLA computes every carry directly from P, G and Cin in constant two-level logic, so delay is roughly independent of n (at the cost of more gates and fan-in)."],["Define generate and propagate.","G=A·B: the bit produces a carry regardless of Cin. P=A⊕B: the bit passes an incoming carry on. Ci+1 = Gi + Pi·Ci."],["What limits CLA scaling to wider words?","Gate fan-in and area grow quickly, so wide adders use blocks of 4 bits with a second-level lookahead unit (group P/G)."]]},
+{t:"Simulate Booth’s Algorithm program for Signed Multiplication",l:"p",
+code:R`def booth(m, q, bits=4):
+    mask = (1 << bits) - 1
+    ac, q_reg, q1 = 0, q & mask, 0
+    print(f"Initial State: AC = {ac:0{bits}b}, Q = {q_reg:0{bits}b}, Q_-1 = {q1}\n" + "-" * 50)
+
+    for c in range(1, bits + 1):
+        op = ((q_reg & 1) << 1) | q1
+        if op == 2:
+            ac = (ac - m) & mask
+            label = "10 -> Sub M"
+        elif op == 1:
+            ac = (ac + m) & mask
+            label = "01 -> Add M"
+        else:
+            label = f"{op:02b} -> No Op"
+        print(f"Cycle {c} (Op: {label}): AC = {ac:0{bits}b}, Q = {q_reg:0{bits}b}")
+
+        comb = (ac << (bits + 1)) | (q_reg << 1) | q1
+        comb = (comb >> 1) | (comb & (1 << (2 * bits)))
+        q1, q_reg, ac = comb & 1, (comb >> 1) & mask, (comb >> (bits + 1)) & mask
+        print(f"After Shift: AC = {ac:0{bits}b}, Q = {q_reg:0{bits}b}, Q_-1 = {q1}\n" + "-" * 50)
+
+    res = (ac << bits) | q_reg
+    dec = res - (1 << (2 * bits)) if res & (1 << (2 * bits - 1)) else res
+    print(f"Final Binary Output (AC Q): {res:0{2*bits}b}\nFinal Decimal Result: {dec}")
+
+booth(-5, 3)`,
+out:R`Initial State: AC = 0000, Q = 0011, Q_-1 = 0
+--------------------------------------------------
+Cycle 1 (Op: 10 -> Sub M): AC = 0101, Q = 0011
+After Shift: AC = 0010, Q = 1001, Q_-1 = 1
+--------------------------------------------------
+Cycle 2 (Op: 11 -> No Op): AC = 0010, Q = 1001
+After Shift: AC = 0001, Q = 0100, Q_-1 = 1
+--------------------------------------------------
+Cycle 3 (Op: 01 -> Add M): AC = 1100, Q = 0100
+After Shift: AC = 1110, Q = 0010, Q_-1 = 0
+--------------------------------------------------
+Cycle 4 (Op: 00 -> No Op): AC = 1110, Q = 0010
+After Shift: AC = 1111, Q = 0001, Q_-1 = 0
+--------------------------------------------------
+Final Binary Output (AC Q): 11110001
+Final Decimal Result: -15`,
+w:"Each cycle inspects (Q0, Q-1): 10 → AC=AC−M, 01 → AC=AC+M, 00/11 → nothing. Then AC,Q,Q-1 is arithmetic-shifted right (sign bit kept). After n cycles AC:Q holds the 2n-bit signed product: -5 × 3 = -15.",
+v:[["Why does Booth's handle signed numbers?","It works directly on two's-complement multipliers: a run of 1s is treated as (+2^k − 2^j), so the sign bit's negative weight is handled naturally; no separate sign logic is needed."],["Why arithmetic (not logical) right shift?","The partial product is signed; replicating the MSB preserves its sign."],["Best and worst case for Booth's?","Best: long runs of 1s or 0s (few add/sub). Worst: alternating bits 0101… (an add/sub every cycle)."]]},
+{t:"Simulate Booth’s Algorithm program for Division",l:"p",
+code:R`def restoring_division(dividend, divisor, bits=4):
+    mask = (1 << bits) - 1
+    ac, q, m = 0, dividend & mask, divisor & mask
+    print(f"Initial State: AC = {ac:0{bits}b}, Q = {q:0{bits}b}, M = {m:0{bits}b}\n" + "-" * 55)
+
+    for c in range(1, bits + 1):
+        comb = ((ac << bits) | q) << 1
+        ac, q = (comb >> bits) & ((1 << (bits + 1)) - 1), comb & mask
+        print(f"Cycle {c} (Step 1: Shift Left):  AC = {ac:0{bits}b}, Q = {q:0{bits}b}_")
+
+        prev, ac = ac, (ac - m) & ((1 << (bits + 1)) - 1)
+        if ac & (1 << bits):
+            ac, q = prev, q & ~1
+            print(f"        (Step 2: Sub & Restore): AC = {ac:0{bits}b}, Q = {q:0{bits}b} (Q[0]=0)\n" + "-" * 55)
+        else:
+            ac, q = ac & mask, q | 1
+            print(f"        (Step 2: Sub, No Rest):  AC = {ac:0{bits}b}, Q = {q:0{bits}b} (Q[0]=1)\n" + "-" * 55)
+
+    print(f"Final Quotient  (Q): {q} (Binary: {q:0{bits}b})\nFinal Remainder (AC): {ac} (Binary: {ac:0{bits}b})")
+
+restoring_division(11, 3)`,
+out:R`Initial State: AC = 0000, Q = 1011, M = 0011
+-------------------------------------------------------
+Cycle 1 (Step 1: Shift Left):  AC = 0001, Q = 0110_
+        (Step 2: Sub & Restore): AC = 0001, Q = 0110 (Q[0]=0)
+Cycle 2 (Step 1: Shift Left):  AC = 0010, Q = 1100_
+        (Step 2: Sub & Restore): AC = 0010, Q = 1100 (Q[0]=0)
+Cycle 3 (Step 1: Shift Left):  AC = 0101, Q = 1000_
+        (Step 2: Sub, No Rest):  AC = 0010, Q = 1001 (Q[0]=1)
+Cycle 4 (Step 1: Shift Left):  AC = 0101, Q = 0010_
+        (Step 2: Sub, No Rest):  AC = 0010, Q = 0011 (Q[0]=1)
+Final Quotient  (Q): 3 (Binary: 0011)
+Final Remainder (AC): 2 (Binary: 0010)`,
+w:"Shift AC:Q left, subtract M from AC. If the result is negative (bit n set), restore AC and set Q0=0; otherwise keep it and set Q0=1. Repeat n times: 11 ÷ 3 = 3 remainder 2. (The code is a restoring divider, the usual lab ‘division’ experiment.)",
+v:[["Why 'restoring'?","When AC−M goes negative the subtraction was too much, so the old AC is restored (added back) before the next shift."],["How many cycles for n-bit division, and what registers are needed?","n cycles; registers AC (n+1 bits for the sign), Q (dividend→quotient), M (divisor)."],["Which flag/bit decides restore vs keep?","The sign (MSB) of AC after subtraction."]]},
+{t:"Implement the control unit using hardwired implementation based on RTL description.",l:"p",
+code:R`print("=" * 65 + "\n HARDWIRED CONTROL UNIT LOGIC SIMULATOR (ERROR-FREE)\n" + "=" * 65)
+print("Cycle: | C0 | C1 | C2 | C3 | C4 | C5 |\n" + "-" * 65)
+
+steps = range(120)
+rows = [
+    ("CLOCK  ", ["█" if (s // 10) % 2 == 0 else "_" for s in steps]),
+    ("T0     ", ["¯" if (s // 20) % 4 == 0 else "_" for s in steps]),
+    ("T1     ", ["¯" if (s // 20) % 4 == 1 else "_" for s in steps]),
+    ("T2     ", ["¯" if (s // 20) % 4 == 2 else "_" for s in steps]),
+    ("T3     ", ["¯" if (s // 20) % 4 == 3 else "_" for s in steps]),
+    ("READ   ", ["█" if (s // 20) % 4 in (0, 3) else "_" for s in steps]),
+    ("ALU_ADD", ["█" if (s // 20) % 4 == 3 else "_" for s in steps]),
+]
+
+for name, wave in rows:
+    print(f"{name}: {''.join(wave)}")`,
+out:R`=================================================================
+ HARDWIRED CONTROL UNIT LOGIC SIMULATOR (ERROR-FREE)
+=================================================================
+Cycle: | C0 | C1 | C2 | C3 | C4 | C5 |
+-----------------------------------------------------------------
+CLOCK  : (120-char wave: 10 high █, 10 low _, repeating)
+T0..T3 : (one-hot strips, each ¯ for 20 steps in a 4-slot cycle)
+READ   : (█ during T0 and T3)
+ALU_ADD: (█ during T3 only)`,
+w:"A hardwired unit uses a step counter + decoder to give one-hot timing signals T0–T3; control signals are plain gates of T and opcode (READ = T0 + T3, ALU_ADD = T3). The script draws these waveforms in ASCII.",
+v:[["Hardwired vs microprogrammed control?","Hardwired: gates/FSM, fastest, costly to change. Microprogrammed: control store lookup, flexible and easy to modify, slower."],["What produces T0–T3?","A sequence counter feeding a decoder; the counter is reset at the end of an instruction."],["How is a control signal derived from RTL?","Collect every RTL step that needs it, e.g. READ = T0 + T3·ADD; implement as AND/OR logic."]]},
+{t:"Implementation of Micro programmed Control Unit using Microinstruction Sequencing",l:"p",
+code:R`cm = {
+    0: ("FETCH_ADDR", "NEXT", 0),
+    1: ("READ_INSTR", "MAP", 0),
+    2: ("DECODE_OP ", "NEXT", 0),
+    10: ("FETCH_DATA", "NEXT", 0),
+    11: ("ALU_ADD   ", "BRANCH", 0),
+}
+
+car, flag, op = 0, 1, "ADD"
+print("=" * 75 + "\n MICROPROGRAMMED CONTROL UNIT SEQUENCER SIMULATION\n" + "=" * 75)
+print(f"Instruction Lifecycle: Executing macro-instruction operation -> [{op}]\n" + "-" * 75)
+print(" CAR | State Micro-Signals | Next-Address Logic Choice | Next CAR Value\n" + "-" * 75)
+
+for _ in range(5):
+    sig, mode, tgt = cm[car]
+    nxt = car + 1 if mode == "NEXT" else (10 if op == "ADD" else 0) if mode == "MAP" else (tgt if flag else car + 1)
+    print(f" {car:02d} | {sig} | {mode:<25} | {nxt:02d}")
+    car = nxt`,
+out:R` CAR | State Micro-Signals | Next-Address Logic Choice | Next CAR Value
+---------------------------------------------------------------------------
+ 00 | FETCH_ADDR | NEXT                      | 01
+ 01 | READ_INSTR | MAP                       | 10
+ 10 | FETCH_DATA | NEXT                      | 11
+ 11 | ALU_ADD    | BRANCH                    | 00
+ 00 | FETCH_ADDR | NEXT                      | 01`,
+w:"The control address register (CAR) indexes the control memory. Each microinstruction gives signals and a sequencing mode: NEXT = CAR+1, MAP = jump to routine address from opcode (ADD→10), BRANCH = jump to target if flag set (back to 00).",
+v:[["What does CAR hold?","The address of the next microinstruction in control memory."],["Name the sequencing modes.","Increment, opcode mapping, conditional/unconditional branch, call/return."],["Pros and cons vs hardwired?","Easy to design/modify, supports complex ISAs; slower due to control-store access."]]},
+{t:"Simulation and Performance Analysis of Instruction Pipelining with Hazard Detection Techniques",l:"p",
+code:R`n = int(input("Enter Number of Instructions: "))
+print("\nEnter instructions in the format:\nOperation Destination Source1 Source2\nExample: ADD R1 R2 R3\n")
+inst = [input(f"Instruction {i+1}: ").split() for i in range(n)]
+
+stalls = [0] + [int(inst[i-1][1] in inst[i][2:4]) for i in range(1, n)]
+tot_stalls = sum(stalls)
+cycles = n + 4 + tot_stalls
+stages = ["IF", "ID", "EX", "MEM", "WB"]
+
+print("\nPIPELINE EXECUTION TABLE\n")
+print(f"{'Instruction':<12}" + "".join(f"{c:^6}" for c in range(1, cycles + 1)))
+for i, (op, *_) in enumerate(inst):
+    start = i + 1 + stalls[i]
+    row = "".join(f"{stages[c - start] if 0 <= c - start < 5 else '-':^6}" for c in range(1, cycles + 1))
+    print(f"{op:<12}{row}")
+
+print(f"\n{'-'*35}\nPerformance Analysis\n{'-'*35}")
+print(f"Total Instructions : {n}\nPipeline Stalls    : {tot_stalls}\nTotal Cycles       : {cycles}")
+print(f"CPI                : {round(cycles / n, 2)}\nEfficiency         : {round((n / cycles) * 100, 2)} %")`,
+out:R`Enter Number of Instructions: 3
+Instruction 1: ADD R1 R2 R3
+Instruction 2: MUL R4 R6 R8
+Instruction 3: SUB R5 R3 R7
+
+Instruction   1     2     3     4     5     6     7
+ADD          IF    ID    EX   MEM    WB    -     -
+MUL           -    IF    ID    EX   MEM    WB    -
+SUB           -     -    IF    ID    EX   MEM    WB
+
+Total Instructions : 3
+Pipeline Stalls    : 0
+Total Cycles       : 7
+CPI                : 2.33
+Efficiency         : 42.86 %`,
+w:"A RAW hazard is flagged when instruction i reads the destination of instruction i−1; each such case adds one stall. Total cycles = n + 4 + stalls; CPI = cycles/n; efficiency = n/cycles.",
+v:[["RAW, WAR, WAW?","RAW: read after write (true dependency). WAR: write after read (anti). WAW: write after write (output). WAR/WAW are name dependences, removed by renaming."],["How are RAW hazards reduced?","Forwarding/bypassing, instruction reordering by the compiler, and stalls when forwarding is impossible (load-use)."],["Ideal CPI and cycle formula?","CPI→1; cycles = k + (n−1) for k stages, plus stalls."]]},
+{t:"Performance Evaluation of Cache Memory using Hit Ratio and Miss Penalty – FIFO page replacement",l:"p",
+code:R`size = int(input("Enter Cache Size: "))
+seq = list(map(int, input("Enter Memory Reference String (space separated): ").split()))
+ht = float(input("Enter Cache Hit Time (ns): "))
+mp = float(input("Enter Miss Penalty (ns): "))
+
+cache, hits = [], 0
+print("\nMemory Access Simulation\n" + "-" * 50)
+
+for b in seq:
+    if b in cache:
+        hits += 1
+        print(f"{b} -> HIT\tCache = {cache}")
+    else:
+        if len(cache) >= size: cache.pop(0)
+        cache.append(b)
+        print(f"{b} -> MISS\tCache = {cache}")
+
+tot = len(seq)
+misses = tot - hits
+hr, mr = hits / tot, misses / tot
+print(f"\n----------- RESULT -----------\nTotal Memory Accesses : {tot}")
+print(f"Cache Hits            : {hits}\nCache Misses          : {misses}")
+print(f"Hit Ratio             : {round(hr, 4)}\nMiss Ratio            : {round(mr, 4)}")
+print(f"Average Memory Access Time (AMAT): {round(ht + mr * mp, 4)} ns")`,
+out:R`Inputs: size=5, seq=1 2 1 3 3 7 7 5 5 6 6 2 3 4, hit=9, penalty=4
+(per-access HIT/MISS trace omitted; final cache = [3, 7, 5, 6, 4])
+Total Memory Accesses : 14
+Cache Hits            : 7
+Cache Misses          : 7
+Hit Ratio             : 0.5
+Miss Ratio            : 0.5
+Average Memory Access Time (AMAT): 11.0 ns`,
+w:"FIFO evicts the oldest block (pop(0)) when full; a hit does not change order. AMAT = hit time + miss ratio × miss penalty = 9 + 0.5×4 = 11 ns.",
+v:[["Write the AMAT formula.","AMAT = Hit time + Miss rate × Miss penalty."],["What is Belady's anomaly?","With FIFO, increasing cache size can increase misses; LRU is a stack algorithm and is immune."],["Why is FIFO simple but weak?","It ignores recency/frequency, so a hot block can be evicted just for being old."]]},
+{t:"Performance Evaluation of Cache Memory using Hit Ratio and Miss Penalty – LRU page replacement",l:"p",
+code:R`size = int(input("Enter Cache Size: "))
+seq = list(map(int, input("Enter Memory Reference String (space separated): ").split()))
+ht = float(input("Enter Cache Hit Time (ns): "))
+mp = float(input("Enter Miss Penalty (ns): "))
+
+cache, hits = [], 0
+print("\nMemory Access Simulation\n" + "-" * 60)
+
+for p in seq:
+    hit = p in cache
+    if hit:
+        hits += 1
+        cache.remove(p)
+    elif len(cache) == size:
+        cache.pop(0)
+    cache.append(p)
+    print(f"{p} -> {'HIT' if hit else 'MISS'}\tCache = {cache}")
+
+tot = len(seq)
+misses = tot - hits
+hr, mr = hits / tot, misses / tot
+print(f"\n----------- RESULT -----------\nTotal Memory Accesses : {tot}")
+print(f"Cache Hits            : {hits}\nCache Misses          : {misses}")
+print(f"Hit Ratio             : {round(hr, 4)}\nMiss Ratio            : {round(mr, 4)}")
+print(f"Average Memory Access Time (AMAT): {round(ht + mr * mp, 4)} ns")`,
+out:R`Inputs: size=6, seq=1 2 4 8 5 5 3 3 1 1 4 4 2 0 6 5 5 1, hit=9, penalty=5
+(per-access trace omitted; final cache = [4, 2, 0, 6, 5, 1])
+Total Memory Accesses : 18
+Cache Hits            : 9
+Cache Misses          : 9
+Hit Ratio             : 0.5
+Miss Ratio            : 0.5
+Average Memory Access Time (AMAT): 11.5 ns`,
+w:"On every access the block moves to the end of the list (most recent). The front is the least recently used and is evicted when full. AMAT = 9 + 0.5×5 = 11.5 ns.",
+v:[["Why does LRU usually beat FIFO?","It exploits temporal locality: recently used blocks are likely reused."],["Cost of true LRU in hardware?","Age counters/stack per set; real caches use pseudo-LRU (tree bits)."],["Is LRU affected by Belady's anomaly?","No; it is a stack algorithm."]]},
+{t:"Analyze and implement Programmed I/O in a simulated environment",l:"p",
+code:R`import threading, time
+
+ready = False
+
+def dev(delay):
+    global ready
+    time.sleep(delay)
+    ready = True
+    print("[Device] Data is ready.")
+
+def poll():
+    print("[Programmed I/O] CPU waiting for device (polling)...")
+    while not ready: time.sleep(0.1)
+    print("[Programmed I/O] Device is ready. CPU transfers data.")
+
+print("--- Programmed I/O ---")
+threads = [threading.Thread(target=poll), threading.Thread(target=dev, args=(0.5,))]
+for t in threads: t.start()
+for t in threads: t.join()
+print("Simulation completed.")`,
+out:R`--- Programmed I/O ---
+[Programmed I/O] CPU waiting for device (polling)...
+[Device] Data is ready.
+[Programmed I/O] Device is ready. CPU transfers data.
+Simulation completed.`,
+w:"The CPU thread busy-waits on the device status flag (polling) and cannot do other work. Once the device sets ready, the CPU performs the transfer.",
+v:[["Main drawback of programmed I/O?","CPU time wasted in polling (busy waiting); poor utilisation."],["Who controls the transfer?","The CPU, for every word, via status check + data move."],["When is polling acceptable?","Fast devices, simple/embedded systems, short waits."]]},
+{t:"Analyze and implement Interrupt-Driven I/O in a simulated environment",l:"p",
+code:R`import threading, time
+
+def dev(delay):
+    time.sleep(delay)
+    print("[Interrupt] Device generated an interrupt!")
+
+def work():
+    for i in range(5):
+        print(f"[Interrupt Mode] CPU doing useful work {i + 1}")
+        time.sleep(0.2)
+
+print("--- Interrupt-Initiated I/O ---")
+threads = [threading.Thread(target=work), threading.Thread(target=dev, args=(0.8,))]
+for t in threads: t.start()
+for t in threads: t.join()
+print("Simulation completed.")`,
+out:R`--- Interrupt-Initiated I/O ---
+[Interrupt Mode] CPU doing useful work 1
+[Interrupt Mode] CPU doing useful work 2
+[Interrupt Mode] CPU doing useful work 3
+[Interrupt Mode] CPU doing useful work 4
+[Interrupt] Device generated an interrupt!
+[Interrupt Mode] CPU doing useful work 5
+Simulation completed.`,
+w:"The CPU keeps executing useful work while the device runs; at 0.8 s the device raises an interrupt (between work 4 and 5; exact order can vary slightly by timing).",
+v:[["Interrupt vs polling?","Device notifies CPU, so no busy waiting; costs context-switch/ISR overhead."],["Steps on an interrupt?","Finish instruction, save PC/flags, vector to ISR, service, restore, return."],["What is DMA's advantage over interrupt I/O?","DMA moves blocks without per-word CPU involvement; the CPU is interrupted once at completion."]]},
+{t:"Measure the performance of parallel execution on a multicore CPU to identify factors affecting speedup and efficiency",l:"p",
+code:R`import time
+from concurrent.futures import ThreadPoolExecutor
+
+def is_prime(n):
+    return n > 1 and all(n % i for i in range(2, n))
+
+def run(fn):
+    t = time.time()
+    return sum(fn(is_prime, range(1, 1001))), time.time() - t
+
+p1, t1 = run(map)
+c = 4
+with ThreadPoolExecutor(c) as ex: p2, t2 = run(ex.map)
+s = t1 / t2
+
+for title, p, t, sp, ef in [
+    ("Single Core", p1, t1, "1.0x", "100%"),
+    (f"Multicore ({c} Cores)", p2, t2, f"{s:.2f}x", f"{s/c*100:.2f}%")
+]:
+    print(f"=== {title} Performance Benchmark ===\nProcessing Completed\nTotal Primes Found: {p}\nExecution Time: {t:.4f} seconds\nSpeedup: {sp}\nEfficiency: {ef}\n")`,
+out:R`=== Single Core Performance Benchmark ===
+Processing Completed
+Total Primes Found: 168
+Execution Time: 0.0058 seconds
+Speedup: 1.0x
+Efficiency: 100%
+
+=== Multicore (4 Cores) Performance Benchmark ===
+Processing Completed
+Total Primes Found: 168
+Execution Time: 0.0192 seconds
+Speedup: 0.30x
+Efficiency: 7.57%`,
+w:"Speedup = T1/Tp and efficiency = speedup/cores. Threads are used on a CPU-bound task, so the GIL serialises them and thread overhead makes it slower (0.30×). Times vary per run.",
+v:[["Why was speedup < 1?","The GIL lets only one thread run Python bytecode; pool/thread overhead and a tiny workload add cost."],["How to get real parallelism in Python?","ProcessPoolExecutor / multiprocessing, or NumPy/C extensions that release the GIL."],["State Amdahl's law.","Speedup = 1 / ((1−P) + P/N); the serial fraction bounds the speedup."]]},
+{t:"Extra 1 – Simulate Booth's Algorithm for Division using Non-Restoring Methods",l:"p",
+code:R`def non_restoring_division(dividend, divisor, bits=4):
+    A = 0          # Accumulator (Remainder)
+    Q = dividend   # Quotient register
+    M = divisor    # Divisor
+
+    print(f"Init   | A={A:0{bits + 1}b} ({A:2d}) | Q={Q:0{bits}b}")
+
+    for step in range(1, bits + 1):
+        # 1. Left shift combined (A, Q)
+        msb_q = (Q >> (bits - 1)) & 1
+        A = (A << 1) | msb_q
+        Q = (Q << 1) & ((1 << bits) - 1)
+
+        # 2. If A >= 0: A = A - M; else: A = A + M
+        A = A - M if A >= 0 else A + M
+
+        # 3. Set Q[0] = 1 if A >= 0 else 0
+        if A >= 0:
+            Q |= 1
+
+        print(
+            f"Step {step} | A={A & ((1 << (bits + 1)) - 1):0{bits + 1}b}"
+            f" ({A:2d}) | Q={Q:0{bits}b}"
+        )
+
+    # 4. Final restoration step if remainder A is negative
+    if A < 0:
+        A += M
+        print(
+            f"Fix A  | A={A:0{bits + 1}b} ({A:2d}) | Q={Q:0{bits}b} (Restored)"
+        )
+
+    print(f"\nResult -> Quotient: {Q}, Remainder: {A}")
+
+# Example: 11 / 3 (4-bit unsigned)
+non_restoring_division(11, 3, bits=4)`,
+out:R`Init   | A=00000 ( 0) | Q=1011
+Step 1 | A=11110 (-2) | Q=0110
+Step 2 | A=11111 (-1) | Q=1100
+Step 3 | A=00010 ( 2) | Q=1001
+Step 4 | A=00010 ( 2) | Q=0011
+
+Result -> Quotient: 3, Remainder: 2`,
+w:"Shift, then subtract M if A≥0 else add M; Q0=1 if the new A≥0, else 0. No restore each step; only one final correction if A<0.",
+v:[["Restoring vs non-restoring?","Non-restoring avoids the add-back each cycle (one add/sub per step) and needs one final correction."],["Why is it equivalent?","Restore then shift-subtract = 2(A−M)+M... i.e. shift then add M, so the restore is folded into the next step."],["When is a final fix needed?","If the last remainder A is negative, add M."]]},
+{t:"Extra 2 – Analyze the Performance of Instruction Pipelining by Identifying Structural, Data, and Control Hazards",l:"p",
+code:R`# Instruction Pipelining Hazard & Performance Analyzer (5-stage: IF, ID, EX, MEM, WB)
+instructions = [
+    ("LOAD", "R1", ["R2"], False),        # Structural hazard (single memory port in MEM)
+    ("ADD", "R3", ["R1", "R4"], False),   # RAW Data hazard (depends on R1)
+    ("BEQ", None, ["R3", "R5"], True),    # Control hazard (taken branch)
+    ("SUB", "R6", ["R7", "R8"], False),
+]
+
+stalls = {"Structural": 0, "Data": 0, "Control": 0}
+prev_op, prev_dst = None, None
+
+for op, dst, srcs, branch_taken in instructions:
+    if prev_op == "LOAD":
+        stalls["Structural"] += 1  # Shared instruction/data memory conflict
+    if prev_dst in srcs:
+        stalls["Data"] += 1        # Read-After-Write (RAW) dependency stall
+    if branch_taken:
+        stalls["Control"] += 2     # Pipeline flush penalty on branch taken
+    prev_op, prev_dst = op, dst
+
+n = len(instructions)
+ideal_cycles = 5 + (n - 1)  # 5 stages + (n - 1) cycles
+total_cycles = ideal_cycles + sum(stalls.values())
+cpi = total_cycles / n
+
+print("Hazards Detected (Stall Cycles):", stalls)
+print(f"Ideal Cycles: {ideal_cycles} | Actual Cycles: {total_cycles} | CPI: {cpi:.2f}")`,
+out:R`Hazards Detected (Stall Cycles): {'Structural': 1, 'Data': 2, 'Control': 2}
+Ideal Cycles: 8 | Actual Cycles: 13 | CPI: 3.25`,
+w:"Three hazard classes are counted as stall cycles: structural (resource conflict), data (RAW) and control (branch flush, 2 cycles). Actual = ideal + stalls; CPI = actual/n.",
+v:[["Three hazard types and fixes?","Structural: duplicate resources/separate I and D memory. Data: forwarding, stalls. Control: branch prediction, delay slots, early branch resolve."],["Why does a taken branch cost cycles?","Instructions fetched after it are wrong-path and must be flushed."],["Pipeline CPI with stalls?","CPI = 1 + average stall cycles per instruction."]]},
+{t:"Extra 3 – Analyze the Operation of a Hardwired Control Unit Based on Register Transfer Level (RTL) Description",l:"p",
+code:R`# Hardwired Control Unit Simulation based on RTL Timing Signals (T0..T3)
+reg = {"PC": 0, "AR": 0, "IR": 0, "AC": 10, "DR": 5}
+mem = {0: 0x1002, 2: 20}  # Opcode 1 (ADD) with address 2; Mem[2] = 20
+
+# RTL Control Equations: T_step -> (RTL Description, Control Signals, Micro-op)
+rtl_table = [
+    ("T0: AR <- PC", ["PC_out", "AR_in"], lambda: reg.update(AR=reg["PC"])),
+    (
+        "T1: IR <- M[AR], PC <- PC + 1",
+        ["Mem_read", "IR_in", "PC_inc"],
+        lambda: reg.update(IR=mem[reg["AR"]], PC=reg["PC"] + 1),
+    ),
+    (
+        "T2: AR <- IR[11:0] (Decode)",
+        ["IR_addr_out", "AR_in"],
+        lambda: reg.update(AR=reg["IR"] & 0x0FFF),
+    ),
+    (
+        "T3 (ADD): DR <- M[AR], AC <- AC + DR",
+        ["Mem_read", "ALU_ADD", "AC_in"],
+        lambda: reg.update(DR=mem[reg["AR"]], AC=reg["AC"] + mem[reg["AR"]]),
+    ),
+]
+
+for rtl, signals, micro_op in rtl_table:
+    micro_op()
+    print(f"{rtl:<38} | Signals: {str(signals):<34} | Regs: {reg}")`,
+out:R`T0: AR <- PC | ['PC_out', 'AR_in'] | {'PC': 0, 'AR': 0, 'IR': 0, 'AC': 10, 'DR': 5}
+T1: IR <- M[AR], PC <- PC + 1 | ['Mem_read', 'IR_in', 'PC_inc'] | {'PC': 1, 'AR': 0, 'IR': 4098, 'AC': 10, 'DR': 5}
+T2: AR <- IR[11:0] (Decode) | ['IR_addr_out', 'AR_in'] | {'PC': 1, 'AR': 2, 'IR': 4098, 'AC': 10, 'DR': 5}
+T3 (ADD): DR <- M[AR], AC <- AC + DR | ['Mem_read', 'ALU_ADD', 'AC_in'] | {'PC': 1, 'AR': 2, 'IR': 4098, 'AC': 30, 'DR': 20}
+(columns are padded with spaces in the real output)`,
+w:"Each timing step T0–T3 has an RTL statement, its control signals, and a micro-operation updating registers. Fetch (T0–T1), decode (T2), execute ADD (T3): AC = 10 + 20 = 30.",
+v:[["Meaning of T1: IR←M[AR], PC←PC+1?","Read memory at AR into IR while incrementing PC in the same cycle."],["Where is the opcode/address split (0x1002)?","Opcode = IR[15:12] = 1 (ADD), address = IR[11:0] = 2."],["Why are RTL steps tied to T signals?","Each signal is active only in its time step: control = f(T, opcode, flags)."]]},
+{t:"Extra 4 – Develop an Optimized Parallel Execution Strategy by Leveraging CPU and GPU Architectural Features",l:"p",
+code:R`from concurrent.futures import ThreadPoolExecutor
+import time
+import numpy as np
+
+try:
+    import cupy as xp  # GPU SIMT + VRAM
+    dev = "GPU (CUDA)"
+except ImportError:
+    xp, dev = np, "CPU-SIMD (Simulated GPU)"
+
+data = np.random.rand(10_000_000).astype(np.float32)
+
+def run_hybrid(arr):
+    with ThreadPoolExecutor(2) as pool:
+        # GPU/SIMD: massive data-parallel math | CPU: concurrent latency-bound control/stats
+        f_gpu = pool.submit(
+            lambda: float(xp.sum(xp.sqrt(xp.asarray(arr)) * 2.5))
+        )
+        f_cpu = pool.submit(lambda: float(arr[:1000].mean()))
+        return f_gpu.result(), f_cpu.result()
+
+t0 = time.perf_counter()
+cpu_res = float(np.sum(np.sqrt(data) * 2.5))
+t_cpu = (time.perf_counter() - t0) * 1000
+
+t1 = time.perf_counter()
+hyb_res, meta = run_hybrid(data)
+t_hyb = (time.perf_counter() - t1) * 1000
+
+print(f"CPU Only : {t_cpu:.2f} ms | Sum: {cpu_res:.2f}")
+print(
+    f"{dev} : {t_hyb:.2f} ms | Sum: {hyb_res:.2f} | Sample Mean: {meta:.4f}"
+)`,
+out:R`CPU Only : 18.23 ms | Sum: 16669200.00
+CPU-SIMD (Simulated GPU) : 24.30 ms | Sum: 16669200.00 | Sample Mean: 0.4977
+(timings and sums vary per run; with CuPy installed the label becomes GPU (CUDA))`,
+w:"Data-parallel math (sqrt·2.5 and sum) goes to the GPU (or NumPy SIMD fallback) while a CPU thread handles small control/statistics work. Without a GPU the hybrid path only adds overhead.",
+v:[["CPU vs GPU architecture?","CPU: few strong cores, deep caches, low latency. GPU: thousands of simple cores, SIMT, high throughput, high-bandwidth VRAM."],["Why can the GPU version be slower?","PCIe transfer and launch overhead dominate small or simple workloads."],["What is SIMT?","One instruction executed by groups of threads (warps) on different data; branch divergence hurts."]]},
+{t:"Extra 5 – Design and Optimize an Out-of-Order Execution Model to Enhance ILP through Instruction Scheduling (CEP)",l:"p",
+code:R`prog = [
+    ("I1", "DIV", "R1", ["R2", "R3"], 4),
+    ("I2", "ADD", "R4", ["R1", "R5"], 1),
+    ("I3", "MUL", "R6", ["R7", "R8"], 2),
+    ("I4", "SUB", "R1", ["R9", "R10"], 1),
+]
+
+rmap, insts = {}, []
+for idx, (iid, op, d, s, lat) in enumerate(prog, 1):
+    rs = [rmap.get(x, x) for x in s]
+    rmap[d] = f"P{idx}"
+    insts.append([iid, op, f"P{idx}", rs, lat, None])
+
+cyc, ready, fly = 0, {"R2", "R3", "R5", "R7", "R8", "R9", "R10"}, []
+while any(x[5] is None for x in insts) or fly:
+    cyc += 1
+    for x in [x for x in fly if x[5] == cyc]:
+        ready.add(x[2]); fly.remove(x)
+        print(f"Cycle {cyc}: Completed {x[0]} ({x[1]} -> {x[2]})")
+    for x in insts:
+        if x[5] is None and all(s in ready for s in x[3]):
+            x[5] = cyc + x[4]; fly.append(x)
+            print(f"Cycle {cyc}: Issued    {x[0]} ({x[1]} {x[3]} -> {x[2]})")
+
+seq = sum(x[4] for x in prog)
+print(f"\nIn-Order Cycles: {seq} | Optimized OoO Cycles: {cyc} | Speedup: {seq / cyc:.2f}x")`,
+out:R`Cycle 1: Issued    I1 (DIV ['R2', 'R3'] -> P1)
+Cycle 1: Issued    I3 (MUL ['R7', 'R8'] -> P3)
+Cycle 1: Issued    I4 (SUB ['R9', 'R10'] -> P4)
+Cycle 2: Completed I4 (SUB -> P4)
+Cycle 3: Completed I3 (MUL -> P3)
+Cycle 5: Completed I1 (DIV -> P1)
+Cycle 5: Issued    I2 (ADD ['P1', 'R5'] -> P2)
+Cycle 6: Completed I2 (ADD -> P2)
+
+In-Order Cycles: 8 | Optimized OoO Cycles: 6 | Speedup: 1.33x`,
+w:"Register renaming maps each destination to a fresh physical register (P1..P4), removing the WAW on R1 (I1/I4). Instructions issue as soon as sources are ready, so I3 and I4 run under I1's long DIV; only I2 truly waits (RAW on P1).",
+v:[["What does register renaming remove?","WAR and WAW (false) dependences; RAW (true) dependences remain."],["Why was I4 allowed before I2?","Renaming gave I4 its own destination P4; its sources were ready, so no hazard."],["Role of ROB/reservation stations?","Reservation stations hold waiting instructions; the reorder buffer commits results in program order for precise exceptions."]]}
+];
+const KW={p:"def|return|if|elif|else|for|in|while|import|from|as|with|try|except|lambda|and|not|or|global|is|None|True|False|print|range|int|float|input|sum|all|len|map|list|round|str|enumerate|float",v:"module|endmodule|input|output|wire|reg|assign|initial|begin|end"};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function hl(s,l){s=esc(s);const re=l=="v"?new RegExp(String.raw`(\/\/.*)|("[^"\n]*")|(\$\w+)|\b(${KW.v})\b|(\b\d+\b)`,"g"):new RegExp(String.raw`(#.*)|("[^"\n]*"|'[^'\n]*')|()\b(${KW.p})\b|(\b\d+\b)`,"g");
+return s.replace(re,(m,c,st,d,k,n)=>c?`<span class=c>${c}</span>`:st?`<span class=s>${st}</span>`:d?`<span class=k>${d}</span>`:k?`<span class=k>${k}</span>`:`<span class=n>${n}</span>`)}
+const lab=i=>i<11?"Expt "+(i+1):"Extra "+(i-10);
+let cur=0,done={};try{done=JSON.parse(localStorage.getItem("coa")||"{}")}catch(e){}
+const sv=()=>{try{localStorage.setItem("coa",JSON.stringify(done))}catch(e){}};
+function nav(){const n=Object.keys(done).filter(k=>done[k]).length;pc.textContent=n+" / 16 mastered";pb.style.width=n/16*100+"%";
+list.innerHTML="";X.forEach((x,i)=>{const b=document.createElement("button");b.textContent=lab(i)+": "+x.t.replace(/^Extra \d – /,"").slice(0,34)+"…";b.className=(i==cur?"on ":"")+(done[i]?"done":"");b.onclick=()=>{cur=i;show()};list.appendChild(b)})}
+function show(){const x=X[cur];
+m.innerHTML=`<div class=row style="justify-content:space-between"><span style="color:var(--mu)">${lab(cur)} of 16</span><button class=b id=th>◐ Theme</button></div>
+<h2>${esc(x.t)}</h2>
+<div class=row style="margin:8px 0"><button class="b ${done[cur]?"p":""}" id=md>${done[cur]?"✓ Mastered":"Mark as Mastered"}</button></div>
+<h3>Code ${x.l=="v"?"(Verilog – Icarus 12)":"(Python 3)"}</h3><div class=row style="margin-bottom:6px"><button class=b id=cp>Copy Code</button></div><pre>${hl(x.code,x.l)}</pre>
+<h3>Expected Output</h3><pre>${esc(x.out)}</pre>
+<h3>Code &amp; Logic Walkthrough</h3><div class=walk>${esc(x.w)}</div>
+<h3>Viva Voce</h3><div class=row style="margin-bottom:6px"><button class=b id=sa>Show All</button><button class=b id=ha>Hide All</button></div>
+${x.v.map(q=>`<details><summary>${esc(q[0])}</summary><p>${esc(q[1])}</p></details>`).join("")}
+<div class=row style="margin-top:22px"><button class=b id=pv>← Previous</button><button class="b p" id=nx>Next →</button></div>`;
+const t=(id,f)=>document.getElementById(id).onclick=f;
+t("pv",()=>{cur=(cur+15)%16;show()});t("nx",()=>{cur=(cur+1)%16;show()});
+t("md",()=>{done[cur]=!done[cur];sv();show()});
+t("cp",e=>{const b=e.target;const f=()=>{b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy Code",1400)};
+try{navigator.clipboard.writeText(x.code).then(f,()=>fb())}catch(_){fb()}
+function fb(){const a=document.createElement("textarea");a.value=x.code;document.body.appendChild(a);a.select();try{document.execCommand("copy");f()}catch(_){}a.remove()}});
+t("sa",()=>document.querySelectorAll("details").forEach(d=>d.open=true));t("ha",()=>document.querySelectorAll("details").forEach(d=>d.open=false));
+t("th",()=>{const r=document.documentElement,d=getComputedStyle(r).getPropertyValue("--bg").trim()=="#12141a";r.dataset.theme=d?"light":"dark"});
+nav();scrollTo(0,0)}
+show();
+</script></body></html>
